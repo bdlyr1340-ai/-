@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>عجلة جوائز متجر CD</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+
+    :root{
+      --bg0:#06070f;--bg1:#0a0d1e;--card:rgba(18,20,40,.72);--stroke:rgba(140,120,255,.35);
+      --text:#e9edff;--muted:#a9b0d6;--primary:#6d5cff;--accent:#00ffb2;--danger:#ff3b6b;
+      --shadow:0 18px 60px rgba(0,0,0,.65);--glass:blur(14px);--radius:22px;
+    }
+    *{box-sizing:border-box} html,body{height:100%}
+    body{
+      margin:0;font-family:'Cairo',sans-serif;color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% 10%, rgba(109,92,255,.18), transparent 60%),
+        radial-gradient(900px 500px at 80% 25%, rgba(0,255,178,.12), transparent 55%),
+        radial-gradient(900px 500px at 70% 90%, rgba(255,59,107,.10), transparent 60%),
+        linear-gradient(180deg,var(--bg0),var(--bg1));
+      overflow:hidden;display:flex;align-items:center;justify-content:center;padding:22px;
+    }
+    #stars{position:fixed; inset:0; z-index:-2;}
+    .vignette{position:fixed; inset:-20%; background: radial-gradient(circle at 50% 45%, transparent 40%, rgba(0,0,0,.65) 78%, rgba(0,0,0,.78) 100%); z-index:-1; pointer-events:none;}
+    .screen{display:none; width:min(980px,100%);}
+    .screen.active{display:block; animation:fadeUp .45s ease-out;}
+    @keyframes fadeUp{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:translateY(0)}}
+    .card{width:min(540px,100%);background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);padding:26px 22px;margin:auto;}
+    .title{margin:0 0 6px; font-weight:900; font-size:1.7rem}
+    .subtitle{margin:0 0 18px; color:var(--muted); line-height:1.8}
+    input{width:100%;padding:14px;border-radius:14px;text-align:center;border:1px solid rgba(255,255,255,.08);background:rgba(8,10,18,.7);color:var(--text);outline:none;font-size:1.05rem;letter-spacing:.8px}
+    input:focus{border-color:rgba(109,92,255,.6);box-shadow:0 0 0 3px rgba(109,92,255,.2)}
+    .row{display:flex; gap:10px; margin-top:10px;} .row>*{flex:1}
+    .btn{border:none;border-radius:999px;padding:12px 16px;cursor:pointer;font-weight:900;font-size:1.03rem;user-select:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:transform .12s ease, opacity .2s ease;white-space:nowrap}
+    .btn:active{transform:scale(.985)}
+    .btn.primary{background:linear-gradient(90deg,rgba(109,92,255,1),rgba(162,0,255,.9)); color:#fff;}
+    .btn.accent{background:linear-gradient(90deg,rgba(0,255,178,.95),rgba(0,200,255,.75)); color:#061017;}
+    .btn.secondary{background:rgba(255,255,255,.06); color:var(--text); border:1px solid rgba(255,255,255,.10);}
+    .btn.danger{background:rgba(255,59,107,.12); color:#ffd5df; border:1px solid rgba(255,59,107,.35);}
+    .btn:disabled{opacity:.6; cursor:not-allowed; transform:none}
+    .msg{margin-top:12px;padding:10px 12px;border-radius:14px;display:none;line-height:1.8;border:1px solid rgba(255,255,255,.10);background:rgba(8,10,18,.55);color:var(--muted)}
+    .msg.error{border-color:rgba(255,59,107,.35); background:rgba(255,59,107,.08); color:#ffd5df;}
+    .wheel-card{width:min(720px,100%);background:rgba(18,20,40,.62);border:1px solid rgba(0,255,178,.18);box-shadow:var(--shadow);border-radius:var(--radius);padding:18px 16px 22px;backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);margin:auto;}
+    .wheel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 8px 14px;}
+    .wheel-head .h{margin:0; font-weight:900; font-size:1.25rem}
+    .wheel-head .small{margin:0; color:var(--muted); font-size:.92rem}
+    .wheel-area{display:flex; align-items:center; justify-content:center; padding:8px 10px 10px;}
+    .wheel-container{position:relative; width:min(360px,76vw); aspect-ratio:1/1;}
+    #wheelCanvas{width:100%; height:100%; border-radius:50%; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.06), rgba(0,0,0,0) 58%); box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 0 0 10px rgba(0,0,0,.25), 0 26px 80px rgba(0,0,0,.7); transform:rotate(0deg); will-change:transform;}
+    .pointer{position:absolute; top:-8px; left:50%; transform:translateX(-50%); width:0;height:0; border-left:18px solid transparent; border-right:18px solid transparent; border-top:34px solid rgba(0,255,178,.95); z-index:5; filter: drop-shadow(0 10px 14px rgba(0,255,178,.22));}
+    .wheel-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; padding-top:12px;}
+    .modal{display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); align-items:center; justify-content:center; z-index:1000; padding:16px;}
+    .modal.active{display:flex;}
+    .modal-box{width:min(520px,100%); background:rgba(18,20,40,.78); border:1px solid rgba(0,255,178,.22); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 16px 16px;}
+    .prize{margin:10px 0 12px; padding:12px; border-radius:16px; border:1px dashed rgba(255,255,255,.18); background:rgba(8,10,18,.55); font-weight:900; font-size:1.25rem; text-align:center; color:var(--accent);}
+    .img-preview{width:100%; border-radius:16px; border:1px solid rgba(255,255,255,.10); background:rgba(8,10,18,.55); padding:10px; margin-top:8px; display:none;}
+    .img-preview.active{display:block;}
+    .img-preview img{width:100%; border-radius:12px; display:block;}
+    .footnote{margin:10px 0 0; color:rgba(233,237,255,.55); font-size:.92rem; line-height:1.8}
+  </style>
+</head>
+
+<body>
+  <canvas id="stars"></canvas>
+  <div class="vignette"></div>
+
+  <section id="loginScreen" class="screen active">
+    <div class="card">
+      <h1 class="title">بوابة متجر CD</h1>
+      <p class="subtitle">أدخل الكود لتفعيل العجلة. كل كود يعمل لمرة واحدة فقط على نفس الجهاز.</p>
+
+      <input id="codeInput" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters"
+             placeholder="CD-XXXX-XXXX" />
+
+      <div class="row">
+        <button class="btn primary" id="enterBtn">دخول</button>
+        <a class="btn secondary" id="newCodeBtn" target="_blank" rel="noopener">طلب كود جديد</a>
+      </div>
+
+      <div id="loginMsg" class="msg"></div>
+    </div>
+  </section>
+
+  <section id="wheelScreen" class="screen">
+    <div class="wheel-card">
+      <div class="wheel-head">
+        <div>
+          <h2 class="h">عجلة الحظ</h2>
+          <p class="small" id="codeHint">الكود: —</p>
+        </div>
+        <button class="btn secondary" id="backBtn" type="button">تغيير الكود</button>
+      </div>
+
+      <div class="wheel-area">
+        <div class="wheel-container">
+          <div class="pointer"></div>
+          <canvas id="wheelCanvas" width="600" height="600"></canvas>
+        </div>
+      </div>
+
+      <div class="wheel-actions">
+        <button class="btn accent" id="spinBtn" type="button">تدوير العجلة</button>
+        <button class="btn secondary" id="resetViewBtn" type="button">إعادة تعيين العرض</button>
+      </div>
+
+      <div id="wheelMsg" class="msg"></div>
+    </div>
+  </section>
+
+  <div id="resultModal" class="modal" aria-hidden="true">
+    <div class="modal-box">
+      <h2 style="margin:0; font-weight:900;">نتيجة السحب</h2>
+      <div class="prize" id="prizeText">—</div>
+
+      <div class="row">
+        <button class="btn secondary" id="downloadImgBtn" type="button">تنزيل صورة</button>
+        <button class="btn secondary" id="shareImgBtn" type="button">مشاركة الصورة</button>
+      </div>
+
+      <div class="row">
+        <a class="btn primary" id="waBtn" target="_blank" rel="noopener">فتح واتساب</a>
+        <button class="btn danger" id="closeModalBtn" type="button">إغلاق</button>
+      </div>
+
+      <div class="img-preview" id="imgPreview">
+        <img id="resultImg" alt="صورة الجائزة" />
+      </div>
+
+      <p class="footnote">بعد تنزيل/مشاركة الصورة يمكنك إرفاقها داخل محادثة واتساب لإرسالها للمتجر.</p>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "9647750319753";
+    const newCodeMessage = () => "هلو متجر CD، أريد كود جديد لتفعيل العجلة.";
+    const claimMessage = (code, prize) => `هلو متجر CD، استخدمت الكود (${code}) وربحت: (${prize}). أريد استلام الجائزة.`;
+
+    const newCodeBtn = document.getElementById("newCodeBtn");
+    newCodeBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(newCodeMessage())}`;
+
+    // ===== الأكواد (مضافة تلقائياً) =====
+    const validCodes = [
+  "CD-N3DK-L0MU",
+  "CD-DEWP-OIPB",
+  "CD-R8OQ-71WB",
+  "CD-P9L8-LNHK",
+  "CD-HVE4-9BAG",
+  "CD-CF6F-7K8X",
+  "CD-N50F-MO26",
+  "CD-WVP1-6RD7",
+  "CD-VB40-Z7HG",
+  "CD-54L6-K5EN",
+  "CD-YG8Z-8IY2",
+  "CD-54RS-23MM",
+  "CD-L105-KKBM",
+  "CD-8E8T-CLGN",
+  "CD-PHEH-RDAT",
+  "CD-LP1G-UQ3D",
+  "CD-5ORP-47TL",
+  "CD-OM9K-A6ZC",
+  "CD-HX03-ZLZM",
+  "CD-LTJ9-9OJ1",
+  "CD-0EPZ-CKXC",
+  "CD-GAGR-1JCZ",
+  "CD-EG1F-UO8X",
+  "CD-J56P-EA1H",
+  "CD-1DMB-C46R",
+  "CD-2HQ6-WGDA",
+  "CD-4AYP-MJ5Q",
+  "CD-FTGU-CQ3Q",
+  "CD-K7J0-55L8",
+  "CD-QP33-22XW",
+  "CD-M6EQ-VOZX",
+  "CD-Q9EU-FMSL",
+  "CD-MOLW-CSL3",
+  "CD-7TA4-RMME",
+  "CD-FK6J-ZTUJ",
+  "CD-2NCC-11CD",
+  "CD-IS46-I84H",
+  "CD-GUDR-7I9E",
+  "CD-Y8V8-RHFT",
+  "CD-D5BN-LRCY",
+  "CD-WQVH-LK4A",
+  "CD-PMJ2-665N",
+  "CD-FMN7-JUU4",
+  "CD-6NOL-QUIX",
+  "CD-92QN-V4FW",
+  "CD-HNY1-8A44",
+  "CD-LQQI-4P9E",
+  "CD-LRQQ-1QQK",
+  "CD-S56S-KSBD",
+  "CD-12VX-K3FQ",
+  "CD-W6I1-Z6LC",
+  "CD-V7AI-8FZK",
+  "CD-3C12-TXHJ",
+  "CD-CYZM-RU54",
+  "CD-TB4R-IJ1K",
+  "CD-P8T7-Y8UP",
+  "CD-4BT3-EDG6",
+  "CD-NHVA-PCPK",
+  "CD-76JK-ZAOE",
+  "CD-9GSJ-THYL",
+  "CD-Z8LF-VTUU",
+  "CD-P207-HKLS",
+  "CD-B2B0-7U9O",
+  "CD-BZVU-NCL4",
+  "CD-Y2LR-M3CY",
+  "CD-4GG2-9O4W",
+  "CD-1UWM-T6V6",
+  "CD-NFEF-WC6M",
+  "CD-5JPK-47H1",
+  "CD-B79L-NNOX",
+  "CD-SDTR-00WK",
+  "CD-L1QN-12BC",
+  "CD-2Q9J-LT5K",
+  "CD-KQXD-6LKD",
+  "CD-O14H-OXDY",
+  "CD-HI0R-QX26",
+  "CD-U2IE-VOYR",
+  "CD-UWQ9-ND6C",
+  "CD-9CVQ-L8B2",
+  "CD-EEFN-79NQ",
+  "CD-RLEZ-W313",
+  "CD-I3RN-IEMZ",
+  "CD-XPM2-15AG",
+  "CD-GZIJ-0ZFS",
+  "CD-EUVW-DDNV",
+  "CD-9732-QIMG",
+  "CD-V0ON-MA2N",
+  "CD-GZKH-4THL",
+  "CD-U6PP-V6CN",
+  "CD-4XUP-465F",
+  "CD-8Y4M-YVUX",
+  "CD-SJXI-TLWQ",
+  "CD-FYFZ-OPP4",
+  "CD-4F77-RD1X",
+  "CD-N91B-UVBS",
+  "CD-ZWYV-PAI6",
+  "CD-H5UU-A2F2",
+  "CD-G44E-G2FW",
+  "CD-RDAM-XBNV",
+  "CD-95YY-6EBU",
+  "CD-WK9C-J5QA",
+  "CD-KFXC-OT4U",
+  "CD-1YJ0-GVDB",
+  "CD-F6ZX-5Y9H",
+  "CD-0HU0-SWGM",
+  "CD-TUAE-T2FU",
+  "CD-5VAX-TZYA",
+  "CD-8GVQ-I57N",
+  "CD-RA9H-1LZY",
+  "CD-JL6G-ZRRZ",
+  "CD-4BE9-VK8O",
+  "CD-I9GU-R8Y7",
+  "CD-L9MI-1DSS",
+  "CD-B42E-3ERJ",
+  "CD-K0B7-TY6F",
+  "CD-Y6K7-1TBE",
+  "CD-K28K-0CZE",
+  "CD-5MXO-TJA2",
+  "CD-7T3T-KWFN",
+  "CD-9I2E-GIOH",
+  "CD-GP9F-PSF1",
+  "CD-I88S-WKO0",
+  "CD-2UNT-GMGZ",
+  "CD-Y8DE-TJDF",
+  "CD-VLBO-7HKT",
+  "CD-P9QI-P0L6",
+  "CD-BZUP-QJAA",
+  "CD-Y4RU-8NVM",
+  "CD-BMB3-X0EW",
+  "CD-VP8K-XW2P",
+  "CD-MYWS-NUY3",
+  "CD-FC5V-OIKV",
+  "CD-FU47-9E8A",
+  "CD-XYM2-7LFJ",
+  "CD-9WHE-0I0B",
+  "CD-9B85-QKPZ",
+  "CD-FTEF-RNS2",
+  "CD-8Y7T-P94J",
+  "CD-K0T1-U6TR",
+  "CD-W6FQ-GCTD",
+  "CD-AX5Z-UVRD",
+  "CD-B4GP-SYB1",
+  "CD-XC5B-QL3Z",
+  "CD-C62W-CYUV",
+  "CD-2AXQ-GOOR",
+  "CD-OXP6-3J65",
+  "CD-CJL4-8V4A",
+  "CD-9U1Y-8ULN",
+  "CD-RL7I-HP5K",
+  "CD-VGRZ-65XN",
+  "CD-5C4P-81D9",
+  "CD-PQJT-G0S0",
+  "CD-EJYD-PPB5",
+  "CD-X07U-LI20",
+  "CD-Q0BX-WHQ1",
+  "CD-KWH0-ANN5",
+  "CD-CN6D-CJ2X",
+  "CD-LDDM-35F4",
+  "CD-WKJ3-LZ1J",
+  "CD-ZX0J-IJQH",
+  "CD-W6S8-1BSK",
+  "CD-MZWC-LI0O",
+  "CD-ZM2Y-613D",
+  "CD-L9TU-UFZ1",
+  "CD-HM79-QK5Q",
+  "CD-RIAN-1OEE",
+  "CD-YTYM-1I5K",
+  "CD-1R2F-J9F1",
+  "CD-N61B-02J7",
+  "CD-I1RA-24A2",
+  "CD-Z2R6-SI0G",
+  "CD-AZAY-1F97",
+  "CD-S5A1-RK5S",
+  "CD-URMQ-U0S4",
+  "CD-L0OR-25AO",
+  "CD-UL5N-VH6H",
+  "CD-3WNH-P1TL",
+  "CD-THRA-2EZ7",
+  "CD-EVP8-2T0J",
+  "CD-11XG-HG4E",
+  "CD-PYP6-D9A6",
+  "CD-X7XP-O2ZW",
+  "CD-F22M-WK01",
+  "CD-J3NV-CFHV",
+  "CD-FWIM-83XY",
+  "CD-JAO4-55IL",
+  "CD-E9PW-GYSH",
+  "CD-W2VI-MO5D",
+  "CD-1P4P-03ZB",
+  "CD-VH2L-FSDI",
+  "CD-RY1T-5ZFB",
+  "CD-C6OH-P1EN",
+  "CD-Q9FC-WKUR",
+  "CD-66KP-OZ8A",
+  "CD-NMS9-B8FM",
+  "CD-FRX2-H9B0",
+  "CD-E19R-RI2O",
+  "CD-LD7F-5FRK",
+  "CD-BX1L-IRVH",
+  "CD-K1P5-Q0QW",
+  "CD-MHMM-BSUQ",
+  "CD-4MBZ-2YEH",
+  "CD-SVYB-QZWD",
+  "CD-SM5W-ZOBX",
+  "CD-ADNI-H9OM",
+  "CD-3A9U-QKHY",
+  "CD-AHUO-FQEQ",
+  "CD-GA05-TKSM",
+  "CD-5VY7-VIR4",
+  "CD-NEAC-1QKW",
+  "CD-RA2T-ZKE6",
+  "CD-UDZD-MSG2",
+  "CD-2HF4-WQ28",
+  "CD-OJ9I-9IBI",
+  "CD-07EM-CZXA",
+  "CD-W082-UJM0",
+  "CD-GOPV-LWL6",
+  "CD-GNIR-PMGX",
+  "CD-43ZX-1CPX",
+  "CD-G76R-5NPA",
+  "CD-HIAP-7QME",
+  "CD-TBKP-B746",
+  "CD-VKBU-1QZD",
+  "CD-JO1B-YFRO",
+  "CD-I5BX-K16G",
+  "CD-LE02-ORCA",
+  "CD-B5N6-LMY7",
+  "CD-S152-YUGN",
+  "CD-UTHF-JW58",
+  "CD-0OCY-LP6H",
+  "CD-PEYX-OEPB",
+  "CD-FFPC-8AFP",
+  "CD-BWG0-W8K4",
+  "CD-O3XT-4B9D",
+  "CD-1088-8KVW",
+  "CD-XRVO-O98D",
+  "CD-SOEP-TTR8",
+  "CD-89PZ-YU08",
+  "CD-DAE0-J6X6",
+  "CD-T013-CVL7",
+  "CD-TMGE-G5AA",
+  "CD-LQ9C-CSS8",
+  "CD-RRZE-3NJT",
+  "CD-MSGL-E3DL",
+  "CD-EJAO-MHD7",
+  "CD-P6R2-T42A",
+  "CD-MS66-YMDA",
+  "CD-BQBI-83NK",
+  "CD-VFDY-7MLG",
+  "CD-2C7S-86OF",
+  "CD-HS4N-BDB6",
+  "CD-6CXU-4DR7",
+  "CD-S7AG-PECM",
+  "CD-9LQ2-60UH",
+  "CD-Q9QV-RHHF",
+  "CD-WE9A-5U0Z",
+  "CD-7ITT-GBZ8",
+  "CD-KHEL-G7QV",
+  "CD-5C0Z-EH1F",
+  "CD-S2OU-2HEJ",
+  "CD-MBTL-ADVC",
+  "CD-QQHU-U9NE",
+  "CD-ARKC-5T75",
+  "CD-V518-VHL3",
+  "CD-6Q5F-IRDS",
+  "CD-LCFR-PR22",
+  "CD-6MZ1-0ABE",
+  "CD-E9Q8-9KFA",
+  "CD-D42S-4DBW",
+  "CD-NMZV-Y85X",
+  "CD-5TRT-VA7C",
+  "CD-V95T-OGUK",
+  "CD-37II-BQKP",
+  "CD-KRNS-IQNF",
+  "CD-KPG1-AEI2",
+  "CD-3ZJN-BNSO",
+  "CD-5ARV-OI89",
+  "CD-SVYL-MFO1",
+  "CD-M5VN-PL65",
+  "CD-8T7F-B2VL",
+  "CD-2ZCF-8A6Q",
+  "CD-DD1F-NJ2V",
+  "CD-N90X-DA8N",
+  "CD-QG3K-9WBX",
+  "CD-3OH0-QSOV",
+  "CD-LH5I-9QNL",
+  "CD-92WP-S8QV",
+  "CD-SQPT-LGJE",
+  "CD-MMK2-4NOR",
+  "CD-IYF3-PEG8",
+  "CD-81T1-ETTT",
+  "CD-Q4PE-1NJW",
+  "CD-E3KO-X9VC",
+  "CD-P1ZM-1775",
+  "CD-37OX-ERC5",
+  "CD-TRZN-R4UU",
+  "CD-NEI4-297D",
+  "CD-JRU5-3CJ6",
+  "CD-FCUY-Q2GI",
+  "CD-2Q8N-ZTSU",
+  "CD-5536-CLOC",
+  "CD-VHWQ-X0LL",
+  "CD-PQP8-WC49",
+  "CD-2ENB-71JK",
+  "CD-4YZD-2833",
+  "CD-RV0W-S1YS",
+  "CD-3CIK-RTP9",
+  "CD-BV4R-QUGG",
+  "CD-L3LE-30VZ",
+  "CD-I2V4-GQ6K",
+  "CD-ZAPS-M0KL",
+  "CD-I6KF-YCQ2",
+  "CD-VW43-ON0Q",
+  "CD-D4LZ-457C",
+  "CD-5WI5-X7XX",
+  "CD-H57K-PWY5",
+  "CD-K61U-DY75",
+  "CD-68QA-W7V4",
+  "CD-X16K-RN3M",
+  "CD-ZE0D-MYA6",
+  "CD-2X4B-45C3",
+  "CD-AV4H-91QK",
+  "CD-PPKV-DYML",
+  "CD-9SUR-M23D",
+  "CD-PMYV-C54G",
+  "CD-DCJ2-UJRC",
+  "CD-KVWV-SI9N",
+  "CD-F20H-ACTU",
+  "CD-D7K5-E2AK",
+  "CD-VR8I-X0J2",
+  "CD-LCVB-8G4M",
+  "CD-4VTD-6YU4",
+  "CD-M75H-MAJS",
+  "CD-VECY-U9WH",
+  "CD-HY3K-W6LT",
+  "CD-LC5D-ZI52",
+  "CD-UOAW-OR0I",
+  "CD-71K9-5HLP",
+  "CD-12F2-FBSA",
+  "CD-KFVJ-G6XP",
+  "CD-IIWB-M11I",
+  "CD-1QHX-KTW3",
+  "CD-Z4E8-4KEJ",
+  "CD-FPGF-KC36",
+  "CD-BEKQ-UEXG",
+  "CD-D9VK-R416",
+  "CD-ZBXC-8SI5",
+  "CD-HPEQ-NIA3",
+  "CD-OQCV-2O17",
+  "CD-M65R-MZ3Z",
+  "CD-C3XS-ZZ7P",
+  "CD-E7SA-XWLO",
+  "CD-2IFU-RPFC",
+  "CD-RANH-09SI",
+  "CD-4962-Q4F6",
+  "CD-NG4I-YOWW",
+  "CD-AJ4C-DLPC",
+  "CD-P91G-JVBF",
+  "CD-XVZE-7NVV",
+  "CD-VLOC-L8OF",
+  "CD-2XD3-Y665",
+  "CD-OGZH-R518",
+  "CD-0W6V-E2VJ",
+  "CD-U711-LRZW",
+  "CD-JSY0-XFA6",
+  "CD-X880-C39V",
+  "CD-EHVO-BYU0",
+  "CD-U5PI-NZE3",
+  "CD-JNRO-FY3G",
+  "CD-JVIY-VP3J",
+  "CD-AL7T-SBMP",
+  "CD-O3ZY-F58T",
+  "CD-Z98T-868M",
+  "CD-JDSV-220P",
+  "CD-5IXZ-G4ZM",
+  "CD-MT5I-RZ5A",
+  "CD-2ZIW-CI6L",
+  "CD-0GW2-DEUX",
+  "CD-1URA-KYOP",
+  "CD-DBO3-TLFQ",
+  "CD-QJ1I-2IFB",
+  "CD-2GOW-7ZNF",
+  "CD-8QIX-U3IM",
+  "CD-AUW1-YE73",
+  "CD-RAU5-0FA3",
+  "CD-LC4I-436E",
+  "CD-YAIY-V6VW",
+  "CD-HZ6L-67ZG",
+  "CD-7E64-NJB9",
+  "CD-6ZLY-NZCE",
+  "CD-HB1I-DOH9",
+  "CD-GD3S-JJHX",
+  "CD-7H29-S3QK",
+  "CD-B6QC-9BRC",
+  "CD-256H-L4CV",
+  "CD-KCBC-27L1",
+  "CD-MY8N-W9YY",
+  "CD-201U-2UWB",
+  "CD-XKXR-RVW6",
+  "CD-F1NB-MQET",
+  "CD-HGT5-MBJK",
+  "CD-A1IP-6KB6",
+  "CD-1RUV-LZVC",
+  "CD-RKWQ-953I",
+  "CD-8LVW-WNPW",
+  "CD-UWCG-0DNP",
+  "CD-L3KF-KDWH",
+  "CD-4UQK-WOO5",
+  "CD-9PD5-6KGG",
+  "CD-UH2F-ZPUL",
+  "CD-EH2L-AWN4",
+  "CD-TQWP-U9E2",
+  "CD-M0PA-D749",
+  "CD-XHG3-S3Z2",
+  "CD-54NK-1PQB",
+  "CD-YOVT-1REA",
+  "CD-M2XH-W26E",
+  "CD-ZKOF-KEKD",
+  "CD-2PS3-ITN8",
+  "CD-ASW7-W7YM",
+  "CD-Q7CM-XZ9R",
+  "CD-6TR2-CF43",
+  "CD-VH6G-TKT5",
+  "CD-1E3S-H5M1",
+  "CD-LYF6-3SBJ",
+  "CD-BVME-Z6YB",
+  "CD-E750-9QCL",
+  "CD-HRVJ-TUJQ",
+  "CD-M0RO-KHHY",
+  "CD-O4MS-7KZA",
+  "CD-G4W1-COIL",
+  "CD-5RU6-XKJV",
+  "CD-OSOL-JANV",
+  "CD-7RGP-HLJG",
+  "CD-AI1M-TWNX",
+  "CD-NEPR-EBP4",
+  "CD-NB32-41E8",
+  "CD-X3TN-WWDF",
+  "CD-ULYT-MDHW",
+  "CD-46YC-75WC",
+  "CD-IA8J-NRLD",
+  "CD-AJ9H-SIME",
+  "CD-RSFR-84TP",
+  "CD-7QS2-MGJP",
+  "CD-3M21-DEAZ",
+  "CD-X0VN-PC02",
+  "CD-15XY-DF5H",
+  "CD-3GNX-SXC5",
+  "CD-D9NF-9CVM",
+  "CD-Y12H-LN5K",
+  "CD-3O6Z-MO38",
+  "CD-I048-WRG6",
+  "CD-QSGY-LV4W",
+  "CD-LUW0-L5JH",
+  "CD-2OX3-YTR2",
+  "CD-9M2O-QZ0Z",
+  "CD-MJSF-2JQM",
+  "CD-30Y0-90O4",
+  "CD-GQL0-AIW8",
+  "CD-IK6N-MQ9J",
+  "CD-KN7Z-4R9S",
+  "CD-6SBX-LZ1Z",
+  "CD-KW0U-F9J5",
+  "CD-VFJ7-C9CJ",
+  "CD-N0QH-T9EH",
+  "CD-QTOY-SSH0",
+  "CD-M3OB-2BBF",
+  "CD-VA34-5OQJ",
+  "CD-LPRQ-0PTU",
+  "CD-29G8-WPB8",
+  "CD-GI9E-Q9QG",
+  "CD-N57V-GM10",
+  "CD-9YEP-F2UR",
+  "CD-KDZP-Y6JM",
+  "CD-ZJKC-T9SV",
+  "CD-ZJF2-9L1L",
+  "CD-Z0V9-GW0T",
+  "CD-TLYP-IOHF",
+  "CD-D8R3-444P",
+  "CD-ACJ7-B0H0",
+  "CD-Y797-W9QW",
+  "CD-7I86-MWSH",
+  "CD-02S3-9CQ4",
+  "CD-7INH-F22N",
+  "CD-U7VG-N54F",
+  "CD-1L85-GLY1",
+  "CD-IUQL-GRKE",
+  "CD-HYVK-QIFD",
+  "CD-FOJX-Z9YI",
+  "CD-3DRK-12V3",
+  "CD-EDXT-FMTI",
+  "CD-E8SF-L6I3",
+  "CD-NUFK-RG37",
+  "CD-U2JL-K46S",
+  "CD-3HWT-514T",
+  "CD-VK5R-W8I4",
+  "CD-Y8RK-9JN1",
+  "CD-8BPC-YL3G",
+  "CD-JP70-Y1MI",
+  "CD-O7PU-ZPIJ"
+    ];
+
+    const prizes = [
+      { text: "خصم 5%",       colorA: "#6d5cff", colorB: "#a200ff", weight: 50 },
+      { text: "خلفية هدية",   colorA: "#101226", colorB: "#1e1e24", weight: 30 },
+      { text: "خصم 10%",      colorA: "#00ffb2", colorB: "#00c8ff", weight: 15 },
+      { text: "خصم 50%",      colorA: "#ff3b6b", colorB: "#ff0055", weight: 4  },
+      { text: "اشتراك مجاني", colorA: "#ffd36a", colorB: "#ffe9a8", weight: 1  }
+    ];
+
+    const USED_CODES_KEY = "cd_used_codes_v1";
+    function loadUsedCodes(){ try{ const raw = localStorage.getItem(USED_CODES_KEY); if(!raw) return new Set(); const arr = JSON.parse(raw); return new Set(Array.isArray(arr) ? arr : []); }catch{ return new Set(); } }
+    function saveUsedCodes(set){ try{ localStorage.setItem(USED_CODES_KEY, JSON.stringify([...set])); }catch{} }
+
+    const loginScreen = document.getElementById("loginScreen");
+    const wheelScreen = document.getElementById("wheelScreen");
+    const codeInput = document.getElementById("codeInput");
+    const enterBtn = document.getElementById("enterBtn");
+    const backBtn = document.getElementById("backBtn");
+    const spinBtn = document.getElementById("spinBtn");
+    const resetViewBtn = document.getElementById("resetViewBtn");
+    const loginMsg = document.getElementById("loginMsg");
+    const wheelMsg = document.getElementById("wheelMsg");
+    const codeHint = document.getElementById("codeHint");
+
+    const modal = document.getElementById("resultModal");
+    const prizeText = document.getElementById("prizeText");
+    const waBtn = document.getElementById("waBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const downloadImgBtn = document.getElementById("downloadImgBtn");
+    const shareImgBtn = document.getElementById("shareImgBtn");
+    const imgPreview = document.getElementById("imgPreview");
+    const resultImg = document.getElementById("resultImg");
+
+    let currentCode = "";
+    let lastPrize = "";
+    let lastImageDataURL = "";
+    let spinning = false;
+    let currentRotationDeg = 0;
+
+    function setMsg(el, text, type){ el.className = "msg" + (type === "error" ? " error" : ""); el.textContent = text; el.style.display = "block"; }
+    function clearMsg(el){ el.style.display = "none"; el.textContent = ""; el.className = "msg"; }
+    function normalizeCode(x){ return String(x||"").trim().toUpperCase().replace(/\s+/g,""); }
+    function setScreen(which){
+      if(which === "login"){
+        loginScreen.classList.add("active");
+        wheelScreen.classList.remove("active");
+        clearMsg(loginMsg); clearMsg(wheelMsg);
+        codeInput.value = "";
+        currentCode = "";
+        codeHint.textContent = "الكود: —";
+      }else{
+        loginScreen.classList.remove("active");
+        wheelScreen.classList.add("active");
+      }
+    }
+
+    function getWinnerIndex(){
+      const total = prizes.reduce((s,p)=>s+p.weight,0);
+      let r = Math.random()*total;
+      for(let i=0;i<prizes.length;i++){ if(r < prizes[i].weight) return i; r -= prizes[i].weight; }
+      return 0;
+    }
+
+    const wheelCanvas = document.getElementById("wheelCanvas");
+    const ctx = wheelCanvas.getContext("2d");
+    const W = wheelCanvas.width, H = wheelCanvas.height;
+    const cx = W/2, cy = H/2;
+    const segCount = prizes.length;
+    const segAngle = (Math.PI*2)/segCount;
+
+    function drawWheel(){
+      ctx.clearRect(0,0,W,H);
+      const outer = 270;
+      const inner = 78;
+      for(let i=0;i<segCount;i++){
+        const a0 = i*segAngle;
+        const a1 = a0 + segAngle;
+        const grad = ctx.createLinearGradient(
+          cx + Math.cos(a0)*outer, cy + Math.sin(a0)*outer,
+          cx + Math.cos(a1)*outer, cy + Math.sin(a1)*outer
+        );
+        grad.addColorStop(0, prizes[i].colorA);
+        grad.addColorStop(1, prizes[i].colorB);
+
+        ctx.beginPath();
+        ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy,outer,a0,a1);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255,255,255,.08)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const mid = a0 + segAngle/2;
+        const tx = cx + Math.cos(mid)*175;
+        const ty = cy + Math.sin(mid)*175;
+
+        ctx.save();
+        ctx.translate(tx,ty);
+        ctx.rotate(mid + Math.PI/2);
+        ctx.font = "900 26px Cairo";
+        ctx.fillStyle = "rgba(255,255,255,.95)";
+        const t = prizes[i].text;
+        const m = ctx.measureText(t);
+        ctx.fillText(t, -m.width/2, 10);
+        ctx.restore();
+      }
+
+      const core = ctx.createRadialGradient(cx,cy,0,cx,cy,inner);
+      core.addColorStop(0,"rgba(255,255,255,.10)");
+      core.addColorStop(1,"rgba(0,0,0,.35)");
+      ctx.beginPath(); ctx.arc(cx,cy,inner,0,Math.PI*2);
+      ctx.fillStyle = core; ctx.fill();
+
+      ctx.save();
+      ctx.font="900 22px Cairo";
+      ctx.fillStyle="rgba(233,237,255,.88)";
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("CD STORE", cx, cy-6);
+      ctx.font="700 14px Cairo";
+      ctx.fillStyle="rgba(233,237,255,.55)";
+      ctx.fillText("PRIZE WHEEL", cx, cy+16);
+      ctx.restore();
+    }
+
+    function easeOutCubic(t){ return 1 - Math.pow(1-t,3); }
+    function animateSpin(){
+      const extraSpins = 8 + Math.floor(Math.random()*4);
+      const target = extraSpins*360 + Math.floor(Math.random()*360);
+      const start = currentRotationDeg;
+      const end = start + target;
+      const dur = 5200;
+      const st = performance.now();
+      function step(now){
+        const t = Math.min(1,(now-st)/dur);
+        const e = easeOutCubic(t);
+        const deg = start + (end-start)*e;
+        wheelCanvas.style.transform = `rotate(${deg}deg)`;
+        if(t<1) requestAnimationFrame(step);
+        else currentRotationDeg = end%360;
+      }
+      requestAnimationFrame(step);
+    }
+
+    function formatDateTime(){
+      const d=new Date();
+      const yyyy=d.getFullYear();
+      const mm=String(d.getMonth()+1).padStart(2,"0");
+      const dd=String(d.getDate()).padStart(2,"0");
+      const hh=String(d.getHours()).padStart(2,"0");
+      const mi=String(d.getMinutes()).padStart(2,"0");
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+    }
+    function roundRect(x, X,Y,W,H,R){
+      const r=Math.min(R,W/2,H/2);
+      x.beginPath();
+      x.moveTo(X+r,Y);
+      x.arcTo(X+W,Y,X+W,Y+H,r);
+      x.arcTo(X+W,Y+H,X,Y+H,r);
+      x.arcTo(X,Y+H,X,Y,r);
+      x.arcTo(X,Y,X+W,Y,r);
+      x.closePath();
+    }
+    function buildResultImageDataURL(code, prize){
+      const c=document.createElement("canvas");
+      c.width=1200; c.height=675;
+      const x=c.getContext("2d");
+
+      const bg=x.createLinearGradient(0,0,1200,675);
+      bg.addColorStop(0,"#06070f");
+      bg.addColorStop(1,"#0a0d1e");
+      x.fillStyle=bg; x.fillRect(0,0,1200,675);
+
+      function glow(cx,cy,r,color){
+        const g=x.createRadialGradient(cx,cy,0,cx,cy,r);
+        g.addColorStop(0,color);
+        g.addColorStop(1,"rgba(0,0,0,0)");
+        x.fillStyle=g; x.fillRect(0,0,1200,675);
+      }
+      glow(300,180,420,"rgba(109,92,255,.25)");
+      glow(940,220,380,"rgba(0,255,178,.18)");
+      glow(760,560,520,"rgba(255,59,107,.10)");
+
+      x.fillStyle="rgba(233,237,255,.75)";
+      for(let i=0;i<220;i++){ x.globalAlpha=Math.random()*0.55+0.20; x.beginPath(); x.arc(Math.random()*1200,Math.random()*675,Math.random()*2.1,0,Math.PI*2); x.fill(); }
+      x.globalAlpha=1;
+
+      const cardX=120, cardY=120, cardW=960, cardH=435, rad=28;
+      x.fillStyle="rgba(18,20,40,.66)";
+      x.strokeStyle="rgba(0,255,178,.22)";
+      x.lineWidth=3;
+      roundRect(x,cardX,cardY,cardW,cardH,rad);
+      x.fill(); x.stroke();
+
+      x.fillStyle="rgba(233,237,255,.92)";
+      x.font="900 54px Cairo";
+      x.textAlign="center";
+      x.fillText("CD STORE", 600, 210);
+
+      x.fillStyle="rgba(233,237,255,.62)";
+      x.font="700 26px Cairo";
+      x.fillText("نتيجة السحب", 600, 255);
+
+      x.fillStyle="rgba(0,255,178,.95)";
+      x.font="900 58px Cairo";
+      x.fillText(prize, 600, 340);
+
+      x.fillStyle="rgba(233,237,255,.70)";
+      x.font="700 24px Cairo";
+      x.fillText(`الكود: ${code}`, 600, 405);
+
+      x.fillStyle="rgba(233,237,255,.55)";
+      x.font="700 22px Cairo";
+      x.fillText(`التاريخ: ${formatDateTime()}`, 600, 450);
+
+      x.fillStyle="rgba(233,237,255,.45)";
+      x.font="700 18px Cairo";
+      x.fillText("يرجى إرسال الصورة مع رسالة واتساب لاستلام الجائزة", 600, 510);
+
+      return c.toDataURL("image/png");
+    }
+
+    async function dataURLToFile(dataUrl, filename){ const res=await fetch(dataUrl); const blob=await res.blob(); return new File([blob], filename, {type: blob.type}); }
+    async function downloadImage(){ if(!lastImageDataURL) return; const a=document.createElement("a"); a.href=lastImageDataURL; a.download=`CD_Prize_${currentCode||"CODE"}.png`; document.body.appendChild(a); a.click(); a.remove(); }
+    async function shareImage(){
+      if(!lastImageDataURL) return;
+      try{
+        const file = await dataURLToFile(lastImageDataURL, `CD_Prize_${currentCode}.png`);
+        if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
+          await navigator.share({ title:"CD Store Prize", text: claimMessage(currentCode, lastPrize), files:[file] });
+        } else {
+          await downloadImage();
+        }
+      }catch{
+        await downloadImage();
+      }
+    }
+
+    function openResult(prize){
+      lastPrize = prize;
+      prizeText.textContent = prize;
+      waBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(claimMessage(currentCode, prize))}`;
+      lastImageDataURL = buildResultImageDataURL(currentCode, prize);
+      resultImg.src = lastImageDataURL;
+      imgPreview.classList.add("active");
+      shareImgBtn.disabled = !(navigator.share && navigator.canShare);
+      modal.classList.add("active");
+      modal.setAttribute("aria-hidden","false");
+    }
+
+    enterBtn.addEventListener("click", ()=>{
+      clearMsg(loginMsg);
+      const code = normalizeCode(codeInput.value);
+      if(!code){ setMsg(loginMsg,"الرجاء إدخال الكود.","error"); return; }
+      if(!/^CD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)){ setMsg(loginMsg,"صيغة الكود غير صحيحة. مثال: CD-XXXX-XXXX","error"); return; }
+      if(!validCodes.includes(code)){ setMsg(loginMsg,"الكود غير صحيح. يمكنك طلب كود جديد عبر واتساب.","error"); return; }
+      const usedSet = loadUsedCodes();
+      if(usedSet.has(code)){ setMsg(loginMsg,"تم استخدام هذا الكود سابقاً. الرجاء طلب كود آخر من المتجر عبر واتساب.","error"); return; }
+      currentCode = code;
+      codeHint.textContent = `الكود: ${currentCode}`;
+      setScreen("wheel");
+      spinning=false;
+      spinBtn.disabled=false;
+      spinBtn.textContent="تدوير العجلة";
+      wheelCanvas.style.transform="rotate(0deg)";
+      currentRotationDeg=0;
+      drawWheel();
+    });
+    codeInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter") enterBtn.click(); });
+    backBtn.addEventListener("click", ()=> setScreen("login"));
+
+    spinBtn.addEventListener("click", ()=>{
+      if(spinning) return;
+      clearMsg(wheelMsg);
+      if(!currentCode){ setMsg(wheelMsg,"لا يوجد كود مفعل. الرجاء إدخال كود.","error"); setScreen("login"); return; }
+      const usedSet = loadUsedCodes();
+      if(usedSet.has(currentCode)){ setMsg(wheelMsg,"تم استخدام هذا الكود سابقاً. الرجاء إدخال كود آخر.","error"); setScreen("login"); return; }
+      spinning=true;
+      spinBtn.disabled=true;
+      spinBtn.textContent="جاري التدوير";
+      animateSpin();
+      const idx = getWinnerIndex();
+      const prize = prizes[idx].text;
+      setTimeout(()=>{
+        usedSet.add(currentCode);
+        saveUsedCodes(usedSet);
+        openResult(prize);
+        spinBtn.textContent="تم السحب";
+        spinning=false;
+      }, 5300);
+    });
+
+    resetViewBtn.addEventListener("click", ()=>{
+      wheelCanvas.style.transform="rotate(0deg)";
+      currentRotationDeg=0;
+      spinBtn.disabled=false;
+      spinBtn.textContent="تدوير العجلة";
+      clearMsg(wheelMsg);
+      drawWheel();
+    });
+    closeModalBtn.addEventListener("click", ()=>{ modal.classList.remove("active"); modal.setAttribute("aria-hidden","true"); });
+    modal.addEventListener("click",(e)=>{ if(e.target===modal) closeModalBtn.click(); });
+    downloadImgBtn.addEventListener("click", downloadImage);
+    shareImgBtn.addEventListener("click", shareImage);
+
+    const starsCanvas = document.getElementById("stars");
+    const sctx = starsCanvas.getContext("2d");
+    let stars = [];
+    function resizeStars(){
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      starsCanvas.width = Math.floor(window.innerWidth * dpr);
+      starsCanvas.height = Math.floor(window.innerHeight * dpr);
+      starsCanvas.style.width = window.innerWidth + "px";
+      starsCanvas.style.height = window.innerHeight + "px";
+      sctx.setTransform(dpr,0,0,dpr,0,0);
+      const count = Math.min(220, Math.floor((window.innerWidth*window.innerHeight)/9000));
+      stars = Array.from({length: count}, () => ({
+        x: Math.random()*window.innerWidth,
+        y: Math.random()*window.innerHeight,
+        r: Math.random()*1.4 + 0.2,
+        v: Math.random()*0.35 + 0.10,
+        a: Math.random()*0.65 + 0.15
+      }));
+    }
+    function drawStars(){
+      sctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+      for(const st of stars){
+        st.y += st.v;
+        if(st.y > window.innerHeight + 10){ st.y = -10; st.x = Math.random()*window.innerWidth; }
+        sctx.beginPath();
+        sctx.fillStyle = `rgba(233,237,255,${st.a})`;
+        sctx.arc(st.x, st.y, st.r, 0, Math.PI*2);
+        sctx.fill();
+      }
+      requestAnimationFrame(drawStars);
+    }
+    window.addEventListener("resize", resizeStars);
+    resizeStars();
+    requestAnimationFrame(drawStars);
+
+    drawWheel();
+    setScreen("login");
+  </script>
+</body>
+</html>
